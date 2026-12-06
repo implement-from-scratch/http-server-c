@@ -1,3 +1,3 @@
-# Header Files
+# Headers
 
-Public headers. `include/example.h` belongs to the example code; replace it.
+The public interface of each module in `src/`.

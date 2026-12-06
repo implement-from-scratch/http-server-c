@@ -1,14 +1,15 @@
 # Tests
 
-- `test_*.c`: unit tests. Each file is a standalone program linked against
-  everything in `src/` except `main.c`. Use `assert`, and test error paths as
-  well as the normal case.
-- `integration.sh`: runs the built program and checks its output. It takes
-  the program path and, optionally, a command to run it under (for example
-  valgrind, which `make valgrind` passes).
+- `test_http_parser.c`, `test_http_path.c`, `test_http_response.c`: unit
+  tests, one program each, using `CHECK` from `check.h` (it evaluates its
+  condition even when `NDEBUG` is set).
+- `integration.sh` + `integration.py`: start the real server on a generated
+  document root and talk HTTP to it over raw sockets (pipelining, partial
+  requests, malformed requests, path escapes, large files, timeouts), then
+  stop it with SIGINT and require a clean exit.
 
 ```bash
-make test                 # all unit tests
-make test-one T=example   # only tests/test_example.c
-make integration-test     # tests/integration.sh
+make test                     # unit tests
+make test-one T=http_parser   # one unit test
+make integration-test         # needs python3
 ```
