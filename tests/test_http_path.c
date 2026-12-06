@@ -1,7 +1,7 @@
 /* Unit tests for src/http_path.c. */
+#include "check.h"
 #include "http_path.h"
 
-#include <assert.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +21,7 @@ static void expect_path(const char *target, const char *expected, bool expected_
     int status = to_path(target, out, &slash);
     if (status != 0 || strcmp(out, expected) != 0 || slash != expected_slash) {
         fprintf(stderr, "%s -> status %d, '%s', slash %d\n", target, status, out, slash);
-        assert(0);
+        abort();
     }
 }
 
@@ -32,7 +32,7 @@ static void expect_status(const char *target, int expected)
     int status = to_path(target, out, &slash);
     if (status != expected) {
         fprintf(stderr, "%s -> status %d, expected %d\n", target, status, expected);
-        assert(0);
+        abort();
     }
 }
 
@@ -65,12 +65,19 @@ static void test_rejections(void)
 
 static char root[PATH_MAX];
 
+/* out = a/b, failing the test rather than silently truncating. */
+static void path_join(char *out, size_t size, const char *a, const char *b)
+{
+    int n = snprintf(out, size, "%s/%s", a, b);
+    CHECK(n > 0 && (size_t)n < size);
+}
+
 static void write_file(const char *rel, const char *content)
 {
     char path[PATH_MAX];
-    snprintf(path, sizeof(path), "%s/%s", root, rel);
+    path_join(path, sizeof(path), root, rel);
     FILE *f = fopen(path, "w");
-    assert(f != NULL);
+    CHECK(f != NULL);
     fputs(content, f);
     fclose(f);
 }
@@ -87,49 +94,51 @@ static int open_status(const char *rel, bool slash, http_file_t *file)
 static void test_open_files(void)
 {
     char tmpl[] = "/tmp/http-path-test-XXXXXX";
-    assert(mkdtemp(tmpl) != NULL);
-    assert(realpath(tmpl, root) != NULL);
+    CHECK(mkdtemp(tmpl) != NULL);
+    CHECK(realpath(tmpl, root) != NULL);
 
     char path[PATH_MAX];
-    snprintf(path, sizeof(path), "%s/docs", root);
-    assert(mkdir(path, 0755) == 0);
-    snprintf(path, sizeof(path), "%s/empty", root);
-    assert(mkdir(path, 0755) == 0);
+    path_join(path, sizeof(path), root, "docs");
+    CHECK(mkdir(path, 0755) == 0);
+    path_join(path, sizeof(path), root, "empty");
+    CHECK(mkdir(path, 0755) == 0);
     write_file("hello.txt", "hello\n");
     write_file("docs/index.html", "<h1>docs</h1>\n");
 
     /* A symbolic link that leads outside the root must not be followed. */
     char outside[] = "/tmp/http-path-outside-XXXXXX";
-    assert(mkdtemp(outside) != NULL);
+    CHECK(mkdtemp(outside) != NULL);
     char secret[PATH_MAX];
-    snprintf(secret, sizeof(secret), "%s/secret.txt", outside);
+    path_join(secret, sizeof(secret), outside, "secret.txt");
     FILE *f = fopen(secret, "w");
-    assert(f != NULL);
+    CHECK(f != NULL);
     fputs("secret\n", f);
     fclose(f);
-    snprintf(path, sizeof(path), "%s/escape.txt", root);
-    assert(symlink(secret, path) == 0);
+    path_join(path, sizeof(path), root, "escape.txt");
+    CHECK(symlink(secret, path) == 0);
     /* A link that stays inside the root is fine. */
-    snprintf(path, sizeof(path), "%s/alias.txt", root);
-    assert(symlink("hello.txt", path) == 0);
+    path_join(path, sizeof(path), root, "alias.txt");
+    CHECK(symlink("hello.txt", path) == 0);
 
     http_file_t file;
-    assert(http_open_file(root, "hello.txt", false, &file) == 200);
-    assert(file.size == 6);
+    CHECK(http_open_file(root, "hello.txt", false, &file) == 200);
+    CHECK(file.size == 6);
     close(file.fd);
-    assert(open_status("docs", true, &file) == 200); /* serves docs/index.html */
-    assert(strstr(file.path, "docs/index.html") != NULL);
-    assert(open_status("docs", false, &file) == 301); /* needs the trailing slash */
-    assert(open_status("missing.txt", false, &file) == 404);
-    assert(open_status("hello.txt", true, &file) == 404); /* a file is not a directory */
-    assert(open_status("empty", true, &file) == 404);     /* no index.html */
-    assert(open_status("escape.txt", false, &file) == 403);
-    assert(open_status("alias.txt", false, &file) == 200);
+    CHECK(open_status("docs", true, &file) == 200); /* serves docs/index.html */
+    CHECK(strstr(file.path, "docs/index.html") != NULL);
+    CHECK(open_status("docs", false, &file) == 301); /* needs the trailing slash */
+    CHECK(open_status("missing.txt", false, &file) == 404);
+    CHECK(open_status("hello.txt", true, &file) == 404); /* a file is not a directory */
+    CHECK(open_status("empty", true, &file) == 404);     /* no index.html */
+    CHECK(open_status("escape.txt", false, &file) == 403);
+    CHECK(open_status("alias.txt", false, &file) == 200);
 
     /* Clean up the temporary directories. */
     char cmd[PATH_MAX * 2 + 32];
-    snprintf(cmd, sizeof(cmd), "rm -r '%s' '%s'", root, outside);
-    assert(system(cmd) == 0);
+    int n = snprintf(cmd, sizeof(cmd), "rm -r '%s' '%s'", root, outside);
+    CHECK(n > 0 && (size_t)n < sizeof(cmd));
+    int rc = system(cmd);
+    CHECK(rc == 0);
 }
 
 int main(void)
