@@ -32,7 +32,8 @@ The socket is non-blocking. When its send buffer is full, `sendfile` sends what 
 
 ```c
 while (c->file_remaining > 0) {
-    size_t chunk = c->file_remaining < SENDFILE_CHUNK ? (size_t)c->file_remaining : SENDFILE_CHUNK;
+    size_t chunk =
+        c->file_remaining < SENDFILE_CHUNK ? (size_t)c->file_remaining : SENDFILE_CHUNK;
     /* sendfile advances file_offset itself, so a partial send resumes
      * at the right byte next time. */
     ssize_t n = sendfile(c->fd, c->file_fd, &c->file_offset, chunk);

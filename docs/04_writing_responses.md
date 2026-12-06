@@ -5,9 +5,14 @@ A response head is a few lines of text, so `src/http_response.c` is short. What 
 ## The head
 
 ```c
-int http_format_head(char *buf, size_t size, int status, const char *content_type,
-                     unsigned long long content_length, bool keep_alive,
-                     const char *extra_headers, time_t now);
+int http_format_head(char *buf,
+                     size_t size,
+                     int status,
+                     const char *content_type,
+                     unsigned long long content_length,
+                     bool keep_alive,
+                     const char *extra_headers,
+                     time_t now);
 ```
 
 It writes, for example:

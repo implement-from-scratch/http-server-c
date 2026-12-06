@@ -13,7 +13,11 @@ The request target is a string the client chose. Turning it into a file path is 
 ## Step 1: a clean relative path
 
 ```c
-int http_target_to_path(const char *target, size_t len, char *out, size_t out_size, bool *trailing_slash);
+int http_target_to_path(const char *target,
+                        size_t len,
+                        char *out,
+                        size_t out_size,
+                        bool *trailing_slash);
 ```
 
 **Only origin-form targets.** A target must start with `/`. HTTP also allows absolute URLs (`GET http://host/path`) for proxies; this server is not a proxy, so anything else is `400`.
