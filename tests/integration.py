@@ -193,12 +193,20 @@ def test_large_file():
     r = request(get("/big.bin"))
     check("a 5 MiB file arrives intact (sendfile)", r.status == 200 and hashlib.sha256(r.body).hexdigest() == expected)
 
-    # A slow reader forces partial sendfile() calls and EPOLLOUT waits.
+    # A slow reader forces partial sendfile() calls and EPOLLOUT waits: the
+    # server fills the socket buffers, then must wait until we drain them.
+    # (Shrinking SO_RCVBUF below the loopback segment size would instead make
+    # TCP stall on its persist timer, which the idle timeout rightly ends.)
     with connect(timeout=20) as sock:
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
         sock.sendall(get("/big.bin"))
+        time.sleep(1.0)
         buf = bytearray()
-        time.sleep(0.5)
+        while len(buf) < 2 * 1024 * 1024:
+            chunk = sock.recv(16384)
+            if not chunk:
+                break
+            buf += chunk
+            time.sleep(0.001)
         r = read_response(sock, buf)
         check("a slow reader gets the whole file", hashlib.sha256(r.body).hexdigest() == expected)
 
