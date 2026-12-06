@@ -8,7 +8,7 @@ typedef enum {
     PARSE_OK,         /* a whole request head was parsed */
     PARSE_ERROR       /* malformed or over a limit; see error_status */
 } parse_status_t;
-
+...
 parse_status_t http_parse_request(const char *buf, size_t len, http_request_t *req);
 ```
 

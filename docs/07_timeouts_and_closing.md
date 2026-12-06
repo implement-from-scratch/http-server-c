@@ -14,7 +14,8 @@ time_t request_started; /* when the current partial request began, or 0 */
 `epoll_wait` is called with a one-second timeout, so the loop wakes at least once a second and runs `sweep_timeouts`:
 
 ```c
-if (!c->responding && !c->closing && c->request_started != 0 && now - c->request_started >= limit) {
+if (!c->responding && !c->closing && c->request_started != 0 &&
+    now - c->request_started >= limit) {
     printf("- - 408\n");
     queue_error(c, 408, false, true, NULL);
     c->in_len = 0;

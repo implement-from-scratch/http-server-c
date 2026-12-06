@@ -72,14 +72,14 @@ The event loop is the one from `tcp-server-c`: one thread, non-blocking sockets,
 ```c
 typedef struct connection {
     int fd;
-    char in[IN_BUF_SIZE];  /* bytes received but not yet used */
+    char in[IN_BUF_SIZE];
     size_t in_len;
-    char out[OUT_BUF_SIZE]; /* the response head being sent */
+    char out[OUT_BUF_SIZE];
     size_t out_len;
     size_t out_pos;
-    int file_fd;           /* body file, or -1 */
-    off_t file_offset;     /* next byte of the file to send */
-    off_t file_remaining;  /* bytes of the file still to send */
+    int file_fd;            /* body file, or -1 */
+    off_t file_offset;      /* next byte of the file to send */
+    off_t file_remaining;   /* bytes of the file still to send */
     ...
 } connection_t;
 ```
